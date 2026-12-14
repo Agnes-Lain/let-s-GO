@@ -8,7 +8,7 @@ import {
   botRng,
   chooseMove,
   createRng,
-  level3Search,
+  level3FlatSearch,
   playOnStreak,
   softmaxPick,
   type BotLevel,
@@ -214,20 +214,20 @@ describe('AC 5, 12: own eyes', () => {
   });
 });
 
-describe('AC 6: level 3 budget', () => {
+describe('AC 6: legacy flat level 3 (level3Flat.ts) budget', () => {
   it('runs exactly MC_PLAYOUTS = 1200 playouts on the empty board and in the midgame', () => {
     expect(MC_PLAYOUTS).toBe(1200);
     for (const state of [createGame(9, { komi: 5.5 }), MIDGAME]) {
-      const search = level3Search(state, 42);
+      const search = level3FlatSearch(state, 42);
       expect(search.candidates).toHaveLength(12);
       expect(search.playouts).toBe(MC_PLAYOUTS);
       expect(search.candidates.every((c) => c.playouts === 100)).toBe(true);
-      expect(level3Search(state, 42)).toEqual(search);
+      expect(level3FlatSearch(state, 42)).toEqual(search);
     }
   });
 });
 
-describe('level 3 pick: seeded softmax over the values (§12b, PO 2026-10-21)', () => {
+describe('legacy flat level 3 pick: seeded softmax over the values (§12b, PO 2026-10-21)', () => {
   const candidate = (value: number): CandidateValue => ({
     point: { x: 0, y: 0 },
     prior: 0,

@@ -101,10 +101,11 @@ describe('AC 13: 13×13 speed on desktop (phone ≈ × 6)', () => {
       ...levelKnobs(level, 13),
     });
 
-  it('level 3: mean ≤ 250 ms, p95 ≤ 330 ms, max ≤ 500 ms', () => {
+  // M6c AC 16 with PO §10a.1 (2 s on a phone for 13×13): the tree-search Challenge.
+  it('level 3: mean ≤ 240 ms, p95 ≤ 330 ms, max ≤ 500 ms', () => {
     const times = timeEach(POSITIONS, choose(3));
     report('level 3', times);
-    expect(mean(times)).toBeLessThanOrEqual(250 * SLACK);
+    expect(mean(times)).toBeLessThanOrEqual(240 * SLACK);
     expect(p95(times)).toBeLessThanOrEqual(330 * SLACK);
     expect(Math.max(...times)).toBeLessThanOrEqual(500 * SLACK);
   });

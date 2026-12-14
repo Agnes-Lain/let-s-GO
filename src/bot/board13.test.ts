@@ -14,7 +14,7 @@ import {
   chooseMove,
   createRng,
   deadPlayoutPlies,
-  level3Search,
+  level3FlatSearch,
   maxPliesFor,
   mcBudget,
   openingEmptyPoints,
@@ -129,9 +129,9 @@ describe('AC 26: the 13×13 ply cap', () => {
   });
 });
 
-describe('AC 28: level 3 budget on 13×13 is a count, never a clock', () => {
+describe('AC 28: legacy flat level 3 (level3Flat.ts) budget on 13×13 is a count, never a clock', () => {
   it('runs 50 playouts per candidate, at most 600 in all', () => {
-    const search = level3Search(MIDGAME_13, 42);
+    const search = level3FlatSearch(MIDGAME_13, 42);
     expect(search.candidates.length).toBeGreaterThan(0);
     expect(search.candidates.length).toBeLessThanOrEqual(12);
     for (const c of search.candidates) expect(c.playouts).toBe(50);
@@ -140,14 +140,14 @@ describe('AC 28: level 3 budget on 13×13 is a count, never a clock', () => {
   });
 
   it('the same seed gives the same move', () => {
-    const a = level3Search(MIDGAME_13, 7).best?.point;
-    const b = level3Search(MIDGAME_13, 7).best?.point;
+    const a = level3FlatSearch(MIDGAME_13, 7).best?.point;
+    const b = level3FlatSearch(MIDGAME_13, 7).best?.point;
     expect(a).toEqual(b);
   });
 
   it('AC 29: desktop smoke bound ≤ 1.5 s per level 3 move', () => {
     const start = Date.now();
-    level3Search(MIDGAME_13, 9);
+    level3FlatSearch(MIDGAME_13, 9);
     expect(Date.now() - start).toBeLessThanOrEqual(1500);
   });
 });

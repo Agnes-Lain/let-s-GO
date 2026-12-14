@@ -42,6 +42,25 @@ export {
   type ScoredMove,
 } from './level2';
 export {
+  EXPAND_AT,
+  MCTS_MAX_PLIES_13,
+  MCTS_MAX_PLIES_9,
+  MCTS_PLAYOUTS_13,
+  MCTS_PLAYOUTS_9,
+  PRIOR_VISITS,
+  RAVE_K,
+  SETTLED_OWNERSHIP,
+  TACTIC_NODES,
+  UCT_C,
+  WIDEN_BASE,
+  level3Search,
+  mctsBudget,
+  type Level3Search,
+  type MctsBudget,
+  type RootChild,
+  type SearchTuning,
+} from './level3';
+export {
   MC_CANDIDATES,
   MC_MAX_PLIES,
   MC_MAX_PLIES_13,
@@ -52,15 +71,15 @@ export {
   MC_PRIOR_WEIGHT,
   MC_TEMPERATURE,
   MC_TEMPERATURE_13,
-  level3Search,
+  level3FlatSearch,
   mcBudget,
   mcTemperature,
   softmaxPick,
   type CandidateValue,
-  type Level3Search,
+  type FlatSearch,
   type McBudget,
   type McTuning,
-} from './level3';
+} from './level3Flat';
 export { createRng, deriveSeed, type Rng } from './rng';
 export { winRate } from './playout';
 export { exposedStones } from './analysis';

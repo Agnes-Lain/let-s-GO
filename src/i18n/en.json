@@ -770,7 +770,7 @@
   "game9.level.3.short": "Challenge",
   "game9.level.1.desc": "Plays simply and forgives mistakes",
   "game9.level.2.desc": "Saves its stones and captures yours",
-  "game9.level.3.desc": "Tries many games in its head",
+  "game9.level.3.desc": "Reads ahead and rarely leaves a stone in danger",
   "game9.level.beaten": "Beaten",
   "game9.picker.challengeBeaten": "Challenge beaten",
   "game9.tip.easier": "Try Easy for a warm-up?",

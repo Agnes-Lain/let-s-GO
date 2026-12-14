@@ -81,14 +81,14 @@ export class PlayoutBoard {
   /** Moves and passes played on this board. */
   plies = 0;
 
-  private readonly adj: Int16Array;
-  private readonly diag: Int16Array;
-  private readonly stamp: Int32Array;
-  private readonly seen: Int32Array;
-  private mark = 0;
-  private seenMark = 0;
-  private readonly stack: Int16Array;
-  private readonly buffer: Int16Array;
+  protected readonly adj: Int16Array;
+  protected readonly diag: Int16Array;
+  protected readonly stamp: Int32Array;
+  protected readonly seen: Int32Array;
+  protected mark = 0;
+  protected seenMark = 0;
+  protected readonly stack: Int16Array;
+  protected readonly buffer: Int16Array;
 
   constructor(size: number) {
     this.size = size;

@@ -61,6 +61,10 @@ The next board after 9×9 (PO 2026-10-24). 19×19 comes later: it needs board zo
 - [x] Bot levels, dead-stone count and review tuned for 13×13 (speed per move on a phone; win-rate targets like M6).
 - [ ] Coaching notes and danger rings checked on the bigger board.
 
+## M6c — Stronger Challenge bot (PO 2026-11-19, after user tests: too easy, silly moves, loses groups)
+- [x] Challenge (level 3) as MCTS (UCT + RAVE, progressive widening, atari-aware playouts, ladder check) for 9×9 and 13×13:
+      sensible beginner wins < 10 %, ≈ 1 s/move on a phone, Easy/Normal unchanged. Spec `docs/specs/M6c-challenge-bot-mcts.md`.
+
 ## M7 — AI tutor 问老师 "Ask the teacher" (needs a small backend)
 Optional button on exercises and finished games that explains *why* a move was good or bad.
 - [ ] Engine "facts" API: `describePosition(state, move)` returns structured facts (groups, liberties,
