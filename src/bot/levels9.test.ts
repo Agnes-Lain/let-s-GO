@@ -1,19 +1,7 @@
 // Spec docs/specs/M6-bot-levels.md §4.1–4.2 (AC 1–6, 9–12): the 9×9 bot levels.
 import { checkMove, createGame, legalMoves, pass, play, type GameState, type Move } from '@/engine';
 
-import {
-  MAX_PLIES_9,
-  MC_PLAYOUTS,
-  MC_TEMPERATURE,
-  botRng,
-  chooseMove,
-  createRng,
-  level3FlatSearch,
-  playOnStreak,
-  softmaxPick,
-  type BotLevel,
-  type CandidateValue,
-} from './index';
+import { MAX_PLIES_9, botRng, chooseMove, createRng, playOnStreak, type BotLevel } from './index';
 import { position, vertexOf } from './__fixtures__/board';
 
 const LEVELS: BotLevel[] = [1, 2, 3];
@@ -211,57 +199,6 @@ describe('AC 5, 12: own eyes', () => {
     );
     expect(legalMoves(state).length).toBe(2);
     for (const seed of seeds(3)) expect(choose(state, level, seed).at).toBe('pass');
-  });
-});
-
-describe('AC 6: legacy flat level 3 (level3Flat.ts) budget', () => {
-  it('runs exactly MC_PLAYOUTS = 1200 playouts on the empty board and in the midgame', () => {
-    expect(MC_PLAYOUTS).toBe(1200);
-    for (const state of [createGame(9, { komi: 5.5 }), MIDGAME]) {
-      const search = level3FlatSearch(state, 42);
-      expect(search.candidates).toHaveLength(12);
-      expect(search.playouts).toBe(MC_PLAYOUTS);
-      expect(search.candidates.every((c) => c.playouts === 100)).toBe(true);
-      expect(level3FlatSearch(state, 42)).toEqual(search);
-    }
-  });
-});
-
-describe('legacy flat level 3 pick: seeded softmax over the values (§12b, PO 2026-10-21)', () => {
-  const candidate = (value: number): CandidateValue => ({
-    point: { x: 0, y: 0 },
-    prior: 0,
-    wins: 0,
-    playouts: 100,
-    meanMargin: 0,
-    value,
-  });
-  const counts = (values: number[], draws = 2000) => {
-    const rng = createRng(7);
-    const n = values.map(() => 0);
-    for (let i = 0; i < draws; i++) n[softmaxPick(values.map(candidate), rng)]++;
-    return n;
-  };
-
-  it('has a positive temperature and returns -1 without candidates', () => {
-    expect(MC_TEMPERATURE).toBeGreaterThan(0);
-    expect(softmaxPick([], createRng(1))).toBe(-1);
-  });
-
-  it('almost always plays a clearly better move (it still reads ahead)', () => {
-    const [best, worse] = counts([0.9, 0.2]);
-    expect(best / (best + worse)).toBeGreaterThan(0.95);
-  });
-
-  it('mixes near-equal moves, the better one more often', () => {
-    const [better, close] = counts([0.55, 0.5]);
-    expect(close).toBeGreaterThan(400);
-    expect(better).toBeGreaterThan(close);
-  });
-
-  it('is deterministic for a seed', () => {
-    const values = [0.4, 0.5, 0.45].map(candidate);
-    expect(softmaxPick(values, createRng(3))).toBe(softmaxPick(values, createRng(3)));
   });
 });
 

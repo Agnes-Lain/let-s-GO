@@ -1,11 +1,9 @@
 // Shared parts of the Challenge (level 3) tuning reports, spec docs/specs/M6c-challenge-bot-mcts.md
-// §5.1, §5.4 (AC 1, 3, 19): the tree-search knobs, the legacy (flat) bot, the group-loss metric and
+// §5.1, §5.4 (AC 1, 3, 19): the tree-search knobs, the group-loss metric and
 // the per-move statistics. Imported by scripts/bot9-tuning.tune9.ts and bot13-tuning.tune13.ts.
 //
 //   TUNE_SIMS=500 TUNE_UCT_C=0.1 TUNE_RAVE_K=500   tree-search budget and constants
 //   TUNE_PICK_T=2 TUNE_PICK_CLOSE=0.3 TUNE_PICK_AHEAD=0.7   relaxed final pick when ahead (PO 2026-11-27)
-//   TUNE_LEGACY=1                                  "L3" is the old flat Monte-Carlo bot
-//   TUNE_TEMP / TUNE_PLAYOUTS                      knobs of the old flat bot only ("L3old")
 import { groupAt, play, type Color, type GameState, type Group, type Point } from '@/engine';
 import { forcedCapture, type BotOptions, type Level3Search, type SearchTuning } from '@/bot';
 
@@ -21,23 +19,18 @@ export const SEARCH: SearchTuning = {
   pickClose: num('TUNE_PICK_CLOSE'),
   pickAhead: num('TUNE_PICK_AHEAD'),
 };
-export const LEGACY = process.env.TUNE_LEGACY === '1';
 
 export function describeSearch(): string {
   const set = Object.entries(SEARCH).filter(([, v]) => v !== undefined);
   const knobs = set.length ? set.map(([k, v]) => `${k} ${v}`).join(', ') : 'default constants';
-  return LEGACY ? 'L3 = legacy flat bot' : `L3 tree search (${knobs})`;
+  return `L3 tree search (${knobs})`;
 }
 
 /** Playouts per tree-search move (statistics of the report). */
 export const searchPlayouts: number[] = [];
 
-/** The level-3 options of a player: the tree search, or the flat bot for "L3old" / TUNE_LEGACY. */
-export function level3Options(
-  legacy: boolean,
-  flat: { playoutsPerCandidate?: number; temperature?: number },
-): Partial<BotOptions> {
-  if (legacy || LEGACY) return { legacy: true, ...flat };
+/** The level-3 options of a Challenge player. */
+export function level3Options(): Partial<BotOptions> {
   return {
     search: SEARCH,
     onSearch: (search: Level3Search) => {

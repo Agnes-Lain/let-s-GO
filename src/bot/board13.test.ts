@@ -1,22 +1,16 @@
 // Spec docs/specs/M6b-13x13-game.md §8, AC 26–29, 36: the bots on a 13×13 board. The 9×9
-// numbers stay as they were (AC 39); 13×13 gets its own ply cap and playout budget.
+// numbers stay as they were (AC 39); 13×13 gets its own ply cap.
 import { checkMove, createGame, pass, play, type GameState, type Move } from '@/engine';
 
 import {
   DEAD_PLAYOUT_PLIES,
   MAX_PLIES_13,
   MAX_PLIES_9,
-  MC_MAX_PLIES,
-  MC_MAX_PLIES_13,
-  MC_PLAYOUTS,
-  MC_PLAYOUTS_13,
   botRng,
   chooseMove,
   createRng,
   deadPlayoutPlies,
-  level3FlatSearch,
   maxPliesFor,
-  mcBudget,
   openingEmptyPoints,
   OPENING_EMPTY_POINTS,
   proposeDead,
@@ -54,15 +48,6 @@ describe('§8: size-dependent numbers', () => {
     expect(MAX_PLIES_13).toBe(400);
     expect(maxPliesFor(9)).toBe(200);
     expect(maxPliesFor(13)).toBe(400);
-  });
-
-  it('AC 28: level 3 uses 1 200 / 110 on 9×9 and 600 / 220 on 13×13', () => {
-    expect(mcBudget(9)).toEqual({ candidates: 12, perCandidate: 100, maxPlies: 110 });
-    expect(mcBudget(13)).toEqual({ candidates: 12, perCandidate: 50, maxPlies: 220 });
-    expect(MC_PLAYOUTS).toBe(1200);
-    expect(MC_MAX_PLIES).toBe(110);
-    expect(MC_PLAYOUTS_13).toBe(600);
-    expect(MC_MAX_PLIES_13).toBe(220);
   });
 
   it('the 9×9 opening and dead-stone numbers are unchanged; 13×13 scales with the area', () => {
@@ -126,29 +111,6 @@ describe('AC 26: the 13×13 ply cap', () => {
       const { move } = chooseMove(at(400), { level, rng: createRng(1), boardN: true });
       expect(move.type).toBe('pass');
     }
-  });
-});
-
-describe('AC 28: legacy flat level 3 (level3Flat.ts) budget on 13×13 is a count, never a clock', () => {
-  it('runs 50 playouts per candidate, at most 600 in all', () => {
-    const search = level3FlatSearch(MIDGAME_13, 42);
-    expect(search.candidates.length).toBeGreaterThan(0);
-    expect(search.candidates.length).toBeLessThanOrEqual(12);
-    for (const c of search.candidates) expect(c.playouts).toBe(50);
-    expect(search.playouts).toBe(50 * search.candidates.length);
-    expect(search.playouts).toBeLessThanOrEqual(MC_PLAYOUTS_13);
-  });
-
-  it('the same seed gives the same move', () => {
-    const a = level3FlatSearch(MIDGAME_13, 7).best?.point;
-    const b = level3FlatSearch(MIDGAME_13, 7).best?.point;
-    expect(a).toEqual(b);
-  });
-
-  it('AC 29: desktop smoke bound ≤ 1.5 s per level 3 move', () => {
-    const start = Date.now();
-    level3FlatSearch(MIDGAME_13, 9);
-    expect(Date.now() - start).toBeLessThanOrEqual(1500);
   });
 });
 

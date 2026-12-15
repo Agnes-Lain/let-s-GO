@@ -11,17 +11,16 @@
 //   TUNE_HANDICAP=4 TUNE_LEVELS=1,2 npm run tune:bot9  # handicap table only (M6-beginner-friendly AC 41)
 //   TUNE_HANDICAP=2-5 TUNE_LEVELS=3 npm run tune:bot9  # Challenge handicap table (M6c AC 2)
 //   TUNE_FIRST=51 TUNE_SEEDS=100 …                      # seeds 51–100 only (split long runs)
-//   TUNE_SIMS / TUNE_UCT_C / TUNE_RAVE_K / TUNE_LEGACY=1 / TUNE_TEMP / TUNE_PLAYOUTS
+//   TUNE_SIMS / TUNE_UCT_C / TUNE_RAVE_K
 //                                                       # Challenge knobs (scripts/challenge-tuning.ts)
 //
-// Challenge rows (M6c §5.1): Sensible / Noob vs L3, L3 vs L2 / L1, L3 vs L3old (the legacy flat
-// bot), Sensible vs L3old (the old group-loss number). Group loss = AC 3, per Challenge game.
+// Challenge rows (M6c §5.1): Sensible / Noob vs L3, L3 vs L2 / L1. Group loss = AC 3, per Challenge game.
 //
 // Runs under Jest (for the `@/` paths and TS) with its own config: NOT part of `npm test`. It
 // fails only on a hard error (AC 9: a throw, an illegal move, a game over 202 plies or one that
 // does not end by two passes); the win rates are a report for the product owner.
 import { createGame, pass, play, score, type Color, type GameState } from '@/engine';
-import { botRng, chooseMove, mcBudget, mcTemperature, proposeDead, type BotLevel } from '@/bot';
+import { botRng, chooseMove, proposeDead, type BotLevel } from '@/bot';
 import {
   GAME_KOMI_9,
   L1_BLUNDER_9,
@@ -33,15 +32,12 @@ import { HANDICAP_KOMI, handicapStones } from '@/game9/handicap';
 
 import { GroupLoss, describeSearch, level3Options, searchPlayouts } from './challenge-tuning';
 
-type PlayerId = 'L1' | 'L2' | 'L3' | 'L3old' | 'Sensible' | 'Noob';
+type PlayerId = 'L1' | 'L2' | 'L3' | 'Sensible' | 'Noob';
 
 const SEEDS = Number(process.env.TUNE_SEEDS ?? 100);
 /** First seed (default 1): split a long run over processes, e.g. 1–50 and TUNE_FIRST=51. */
 const FIRST = Number(process.env.TUNE_FIRST ?? 1);
 const COUNT = SEEDS - FIRST + 1;
-/** Legacy flat Challenge knobs (L3old only). */
-const TEMP = Number(process.env.TUNE_TEMP ?? mcTemperature(9));
-const PLAYOUTS = Number(process.env.TUNE_PLAYOUTS ?? mcBudget(9).perCandidate);
 const BLUNDER = Number(process.env.TUNE_BLUNDER ?? L1_BLUNDER_9);
 const SKIP_SAVE = Number(process.env.TUNE_SKIP_SAVE ?? L1_SKIP_SAVE_9);
 const SKIP_ATARI = Number(process.env.TUNE_SKIP_ATARI ?? L1_SKIP_ATARI_9);
@@ -76,8 +72,6 @@ const PAIRS: { a: PlayerId; b: PlayerId; target: string; min: number; max?: numb
   { a: 'Noob', b: 'L2', target: 'report only', min: 0 },
   { a: 'Sensible', b: 'L3', target: 'M6c: < 10 % [2–10]', min: 2, max: 10 },
   { a: 'Noob', b: 'L3', target: 'M6c: ≤ 3 % [0–3]', min: 0, max: 3 },
-  { a: 'L3', b: 'L3old', target: 'M6c: new vs old ≥ 85 % [≥ 80]', min: 80 },
-  { a: 'Sensible', b: 'L3old', target: 'report only (old group loss)', min: 0 },
 ];
 
 const selected = process.env.TUNE_PAIRS?.split(',');
@@ -103,16 +97,14 @@ function settings(id: PlayerId): Settings {
     case 'L2':
       return { level: 2, ...none, slip: SLIP };
     case 'L3':
-    case 'L3old':
       return { level: 3, ...none };
   }
 }
 
-const isBot = (id: PlayerId) => id === 'L1' || id === 'L2' || id === 'L3' || id === 'L3old';
-const isChallenge = (id: PlayerId) => id === 'L3' || id === 'L3old';
+const isBot = (id: PlayerId) => id === 'L1' || id === 'L2' || id === 'L3';
+const isChallenge = (id: PlayerId) => id === 'L3';
 
 const timing: Record<BotLevel, number[]> = { 1: [], 2: [], 3: [] };
-const legacyTiming: number[] = [];
 /** AC 3 group loss of the Challenge side, per pairing. */
 const groupLoss = new Map<string, GroupLoss>();
 
@@ -146,15 +138,12 @@ function playGame(black: PlayerId, white: PlayerId, seed: number, handicap = 0):
     const started = performance.now();
     const { move } = chooseMove(state, {
       ...settings(id),
-      ...(isChallenge(id)
-        ? level3Options(id === 'L3old', { playoutsPerCandidate: PLAYOUTS, temperature: TEMP })
-        : {}),
+      ...(isChallenge(id) ? level3Options() : {}),
       board9: true,
       rng: botRng(rngSeed, state.moves.length),
     });
     const ms = performance.now() - started;
-    if (id === 'L3old') legacyTiming.push(ms);
-    else if (isBot(id)) timing[settings(id).level].push(ms);
+    if (isBot(id)) timing[settings(id).level].push(ms);
     const result = move.type === 'pass' ? pass(state) : play(state, move.point);
     if (!result.ok) throw new Error(`${id} played an illegal move: ${result.reason}`);
     if (loss && id === challenger) loss.challengeMove(state, result.state);
@@ -177,7 +166,7 @@ function percentile(values: number[], p: number): number {
 
 const constants = () =>
   `L1 blunder ${BLUNDER}, skipSave ${SKIP_SAVE}, skipAtari ${SKIP_ATARI}; L2 slip ${SLIP}; ` +
-  `${describeSearch()}; L3old temp ${TEMP}, playouts/candidate ${PLAYOUTS}`;
+  describeSearch();
 
 /** AC 41 / M6c AC 2: Sensible and Noob (Black, n stones, komi 0.5) against each level. */
 function handicapReport(): string[] {
@@ -221,7 +210,6 @@ function timingLines(): string[] {
   for (const level of [1, 2, 3] as BotLevel[]) {
     if (timing[level].length > 0) lines.push(row(String(level), timing[level]));
   }
-  if (legacyTiming.length > 0) lines.push(row('3 (legacy flat)', legacyTiming));
   if (searchPlayouts.length > 0) {
     const p = searchPlayouts;
     lines.push(

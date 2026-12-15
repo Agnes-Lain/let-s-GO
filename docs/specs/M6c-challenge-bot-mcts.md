@@ -294,3 +294,7 @@ colours; handicap 5: seeds 1–100, learner Black, komi 0.5):
 
 T1–T6 pass for seeds 1–20 (T6 also checked 40 seeds at 200 playouts with no draw), and the Easy/Normal code is unchanged. Start
 handicap 5 is unchanged (Noob < 60 % at 5).
+
+### 11.9 Old flat bot removed (PO sign-off 2026-12-15)
+`level3Flat.ts`, `BotOptions.legacy` / `playoutsPerCandidate` / `temperature`, the "L3old" tuning rows and the `TUNE_LEGACY`, `TUNE_TEMP`
+and `TUNE_PLAYOUTS` knobs are gone. This ends §10a.5 and the "vs legacy" part of AC 19; the new-vs-old numbers in §11.7 stay as the record.

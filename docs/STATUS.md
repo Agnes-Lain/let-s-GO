@@ -11,8 +11,8 @@ Read this + `CLAUDE.md`, then continue. Keep it short; update it at the end of e
   `score()` Chinese area scoring. Spec + decisions D1–D9: `docs/specs/M1-rules-engine.md` §9.
 - **M2** board UI (`src/board`, dev screen `/dev/board`): static board, touch preview/commit,
   feedback + a11y, motion + `expo-audio` stone sound (CC0 asset in `assets/sounds/`), web
-  verification. Spec `docs/specs/M2-board-ui.md` (PO decisions §12). **Pending: the PO's iPhone
-  check** — `docs/specs/M2-iphone-checklist.md` (AC 61; stone sound not yet heard on a device).
+  verification. Spec `docs/specs/M2-board-ui.md` (PO decisions §12). **iPhone check passed** (PO, 2026-10-16)
+  — `docs/specs/M2-iphone-checklist.md` (AC 61), including the stone sound.
   - Web check: `npm run verify:web` (Playwright, 360×740, ACs 57–60; uses the global Playwright
     install, not a devDependency, and is not part of `npm test`/CI). Screenshots:
     `docs/screenshots/M2/`. Use `--rebuild` to force `expo export`.
@@ -132,8 +132,8 @@ Read this + `CLAUDE.md`, then continue. Keep it short; update it at the end of e
 
 - **M6c** stronger Challenge bot (branch `claude/m6c-challenge-bot-mcts`, PO-approved spec, QA READY regression-only, 4554 tests):
   level 3 is now MCTS (`src/bot/level3.ts`: UCT + RAVE, progressive widening, root ladder check via `forcedCapture`, vetoes) with an
-  atari-aware playout policy (`src/bot/policy.ts`); old flat bot kept as `level3Flat.ts` (`legacy: true`, scripts/tests only) until PO
-  sign-off. PO 2026-11-27 weakened after play-test: 200 / 150 playouts (9×9 / 13×13), relaxed seeded pick only when ahead (never over a
+  atari-aware playout policy (`src/bot/policy.ts`); old flat bot removed 2026-12-15 after PO
+  sign-off (see git history, PR #37). PO 2026-11-27 weakened after play-test: 200 / 150 playouts (9×9 / 13×13), relaxed seeded pick only when ahead (never over a
   capture/save), dame-like prior. Sensible wins 3 % (9×9) / 6 % (13×13) even, 29 / 13 % at 5 handicap; Challenge vs Normal 100 / 98 %.
   13×13 may use 2 s/move. Easy/Normal, hints (level 2), handicap cap 5 and 13×13 unlock unchanged. `scripts/challenge-tuning.ts`;
   `npm run test:speed`. Spec `docs/specs/M6c-challenge-bot-mcts.md` (§10a PO, §11 dev). PO play-test 2026-12-14: playable.
