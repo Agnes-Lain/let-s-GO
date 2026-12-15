@@ -10,8 +10,15 @@
 //   TUNE_PAIRS=dead npm run tune:bot13                   # dead-stone accuracy (AC 22)
 //   TUNE_HANDICAP=2-5 TUNE_LEVELS=1,2 npm run tune:bot13 # handicap table (AC 6–7)
 //   TUNE_FIRST=51 TUNE_SEEDS=100 …                        # seeds 51–100 only (split long runs)
-//   TUNE_BLUNDER / TUNE_SKIP_SAVE / TUNE_SKIP_ATARI / TUNE_SLIP / TUNE_TEMP / TUNE_PLAYOUTS
+//   TUNE_BLUNDER / TUNE_SKIP_SAVE / TUNE_SKIP_ATARI / TUNE_SLIP
 //                                                        # knobs to try (default: the _13 constants)
+//   TUNE_SIMS / TUNE_UCT_C / TUNE_RAVE_K / TUNE_LEGACY=1 / TUNE_TEMP / TUNE_PLAYOUTS
+//                                                        # Challenge knobs (scripts/challenge-tuning.ts);
+//                                                        # TUNE_TEMP / TUNE_PLAYOUTS: legacy flat bot only
+//   TUNE_HANDICAP=2-5 TUNE_LEVELS=3 npm run tune:bot13   # Challenge handicap table (M6c AC 2)
+//
+// M6c §5.1 Challenge rows: Sensible / Noob vs L3, L3 vs L2 / L1, L3 vs L3old (legacy flat bot),
+// Sensible vs L3old (the old group-loss number). Group loss = AC 3, per Challenge game.
 //
 // Runs under Jest (for the `@/` paths and TS) with its own config: NOT part of `npm test`. It
 // fails only on a hard error (a throw, an illegal move, a game over the ply cap, a game not ended
@@ -48,7 +55,9 @@ import {
 } from '@/game9/config';
 import { HANDICAP_KOMI, STARTING_HANDICAP_13, handicapStones } from '@/game9/handicap';
 
-type PlayerId = 'L1' | 'L2' | 'L3' | 'Sensible' | 'Noob';
+import { GroupLoss, describeSearch, level3Options, searchPlayouts } from './challenge-tuning';
+
+type PlayerId = 'L1' | 'L2' | 'L3' | 'L3old' | 'Sensible' | 'Noob';
 
 const SIZE = 13;
 const SEEDS = Number(process.env.TUNE_SEEDS ?? 100);
@@ -100,13 +109,18 @@ function settings(id: PlayerId): Settings {
     case 'L2':
       return { level: 2, ...none, slip: SLIP };
     case 'L3':
+    case 'L3old':
       return { level: 3, ...none };
   }
 }
 
-const isBot = (id: PlayerId) => id === 'L1' || id === 'L2' || id === 'L3';
+const isBot = (id: PlayerId) => id === 'L1' || id === 'L2' || id === 'L3' || id === 'L3old';
+const isChallenge = (id: PlayerId) => id === 'L3' || id === 'L3old';
 
 const timing: Record<BotLevel, number[]> = { 1: [], 2: [], 3: [] };
+const legacyTiming: number[] = [];
+/** AC 3 group loss of the Challenge side, per pairing. */
+const groupLoss = new Map<string, GroupLoss>();
 const hintTiming: number[] = [];
 const deadTiming: number[] = [];
 
@@ -130,6 +144,18 @@ function startOf(handicap: number): GameState {
 function playGame(black: PlayerId, white: PlayerId, seed: number, handicap = 0): GameResult {
   let state = startOf(handicap);
   const komi = state.komi;
+  // Group loss is measured against a learner-type player (not in bot-vs-bot Challenge pairs).
+  const challenger =
+    isChallenge(black) && !isChallenge(white)
+      ? black
+      : isChallenge(white) && !isChallenge(black)
+        ? white
+        : null;
+  const human = challenger === black ? white : black;
+  const key = `${human}-${challenger}`;
+  const loss = challenger
+    ? (groupLoss.get(key) ?? groupLoss.set(key, new GroupLoss()).get(key))
+    : undefined;
   while (!state.isOver) {
     const id = state.toPlay === 'B' ? black : white;
     const rngSeed = seed * 2 + (state.toPlay === 'B' ? 0 : 1);
@@ -143,16 +169,22 @@ function playGame(black: PlayerId, white: PlayerId, seed: number, handicap = 0):
       ...settings(id),
       boardN: true,
       rng: botRng(rngSeed, state.moves.length),
-      playoutsPerCandidate: PLAYOUTS,
-      temperature: TEMP,
+      ...(isChallenge(id)
+        ? level3Options(id === 'L3old', { playoutsPerCandidate: PLAYOUTS, temperature: TEMP })
+        : {}),
     });
-    if (isBot(id)) timing[settings(id).level].push(performance.now() - started);
+    const ms = performance.now() - started;
+    if (id === 'L3old') legacyTiming.push(ms);
+    else if (isBot(id)) timing[settings(id).level].push(ms);
     const result = move.type === 'pass' ? pass(state) : play(state, move.point);
     if (!result.ok) throw new Error(`${id} played an illegal move: ${result.reason}`);
+    if (loss && id === challenger) loss.challengeMove(state, result.state);
+    else if (loss) loss.opponentMove(result.state);
     state = result.state;
     if (state.moves.length > PLY_LIMIT)
       throw new Error(`game over ${PLY_LIMIT} plies (seed ${seed})`);
   }
+  loss?.endGame();
   if (state.consecutivePasses !== 2) throw new Error('game did not end by two passes');
   const t0 = performance.now();
   const deadStones = proposeDead(state, botRng(seed, 0xdead));
@@ -172,7 +204,7 @@ const pct = (n: number, of: number) => `${((100 * n) / of).toFixed(1)} %`;
 
 const constants = () =>
   `L1 blunder ${BLUNDER}, skipSave ${SKIP_SAVE}, skipAtari ${SKIP_ATARI}; L2 slip ${SLIP}; ` +
-  `L3 temp ${TEMP}, playouts/candidate ${PLAYOUTS}`;
+  `${describeSearch()}; L3old temp ${TEMP}, playouts/candidate ${PLAYOUTS}`;
 
 interface Row {
   name: string;
@@ -211,10 +243,10 @@ const ROWS: Row[] = [
     a: 'Sensible',
     b: 'L3',
     handicap: 0,
-    band: [5, 20],
-    below: 24,
-    target: '12 %',
+    band: [2, 10],
+    target: 'M6c < 10 %',
   },
+  { name: 'Noob-L3', a: 'Noob', b: 'L3', handicap: 0, band: [0, 3], target: 'M6c ≤ 3 %' },
   {
     name: 'Sensible-L1-H',
     a: 'Sensible',
@@ -238,16 +270,22 @@ const ROWS: Row[] = [
     a: 'Sensible',
     b: 'L3',
     handicap: STARTING_HANDICAP_13[3],
-    band: [20, 48],
-    below: 56,
-    target: '35 %',
+    target: 'report only (M6c)',
   },
   { name: 'L2-L1', a: 'L2', b: 'L1', handicap: 0, band: [80, 100], target: 'L2 beats L1 ≥ 80 %' },
-  { name: 'L3-L2', a: 'L3', b: 'L2', handicap: 0, band: [65, 100], target: 'L3 beats L2 ≥ 65 %' },
-  { name: 'L3-L1', a: 'L3', b: 'L1', handicap: 0, band: [90, 100], target: 'L3 beats L1 ≥ 90 %' },
+  { name: 'L3-L2', a: 'L3', b: 'L2', handicap: 0, band: [92, 100], target: 'M6c ≥ 95 %' },
+  { name: 'L3-L1', a: 'L3', b: 'L1', handicap: 0, band: [97, 100], target: 'M6c ≥ 99 %' },
+  { name: 'L3-L3old', a: 'L3', b: 'L3old', handicap: 0, band: [80, 100], target: 'M6c ≥ 85 %' },
+  {
+    name: 'Sensible-L3old',
+    a: 'Sensible',
+    b: 'L3old',
+    handicap: 0,
+    target: 'report only (old group loss)',
+  },
 ];
 
-const levelOf = (id: PlayerId) => Number(id.slice(1)) as BotLevel;
+const levelOf = (id: PlayerId) => Number(id.slice(1, 2)) as BotLevel;
 
 function runRow(row: Row): string {
   let winsBlack = 0;
@@ -446,8 +484,27 @@ function timingReport(): string[] {
   for (const level of [1, 2, 3] as BotLevel[]) {
     if (timing[level].length > 0) lines.push(row(`Level ${level}`, timing[level]));
   }
+  if (legacyTiming.length > 0) lines.push(row('Level 3 (legacy flat)', legacyTiming));
   if (hintTiming.length > 0) lines.push(row('Hint', hintTiming));
   if (deadTiming.length > 0) lines.push(row('Dead-stone proposal', deadTiming));
+  if (searchPlayouts.length > 0) {
+    const p = searchPlayouts;
+    lines.push(
+      '',
+      `Tree-search playouts per move: mean ${mean(p).toFixed(0)}, min ${Math.min(...p)}, ` +
+        `max ${Math.max(...p)} (${p.length} searched moves)`,
+    );
+  }
+  if (groupLoss.size > 0) {
+    lines.push(
+      '',
+      '| Group loss (AC 3) | Challenge games | Losses | Per game |',
+      '|---|---|---|---|',
+    );
+    for (const [name, loss] of groupLoss) {
+      lines.push(`| ${name} | ${loss.games} | ${loss.losses} | ${loss.perGame()} |`);
+    }
+  }
   return lines;
 }
 

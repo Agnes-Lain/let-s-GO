@@ -11,7 +11,7 @@ import {
   SETTLED_REGION_MAX,
   SETTLED_REGION_MAX_13,
   createRng,
-  level3Search,
+  level3FlatSearch,
   mcBudget,
   mcTemperature,
   openingMoves,
@@ -79,12 +79,12 @@ describe('settledOwners by size', () => {
   });
 });
 
-describe('level 3 tuning overrides (AC 10)', () => {
+describe('legacy flat level 3 tuning overrides (AC 10)', () => {
   it('perCandidate and temperature overrides change only the search budget and pick', () => {
     const state = createGame(13, { komi: 6.5 });
-    const search = level3Search(state, 3, { perCandidate: 10 });
+    const search = level3FlatSearch(state, 3, { perCandidate: 10 });
     for (const c of search.candidates) expect(c.playouts).toBe(10);
-    expect(level3Search(state, 3, { perCandidate: 10 })).toEqual(search);
+    expect(level3FlatSearch(state, 3, { perCandidate: 10 })).toEqual(search);
   });
 
   it('softmaxPick with temperature 0 always takes the best value', () => {

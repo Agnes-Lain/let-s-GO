@@ -1,5 +1,6 @@
 import type { GameState, Move } from '@/engine';
 
+import type { Level3Search, SearchTuning } from './level3';
 import type { Rng } from './rng';
 
 /** 1 = 入门 Easy (rules of thumb), 2 = 普通 Normal (scored rules), 3 = 挑战 Challenge (Monte-Carlo). */
@@ -32,11 +33,20 @@ export interface BotOptions {
    */
   slip?: number;
   /**
-   * Level 3 only, for the tuning script (M6b-2 AC 10): playouts per candidate and softmax
-   * temperature. Default: the board size's constants (`mcBudget`, `mcTemperature`).
+   * Level 3 only, tuning scripts and tests (M6c AC 19): play the legacy flat Monte-Carlo
+   * Challenge (`level3Flat.ts`) instead of the tree search. Default false.
+   */
+  legacy?: boolean;
+  /**
+   * Legacy level 3 only (M6b-2 AC 10): playouts per candidate and softmax temperature. Default:
+   * the board size's constants (`mcBudget`, `mcTemperature`).
    */
   playoutsPerCandidate?: number;
   temperature?: number;
+  /** Level 3 tree search only, for the tuning scripts (M6c AC 19): budget and constants. */
+  search?: SearchTuning;
+  /** Level 3 tree search only: receives the search of the move (tuning scripts' statistics). */
+  onSearch?: (search: Level3Search) => void;
 }
 
 export interface BotChoice {

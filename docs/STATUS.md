@@ -130,6 +130,15 @@ Read this + `CLAUDE.md`, then continue. Keep it short; update it at the end of e
   9×9 note: the sure-alive rule now also runs on 9×9; re-measured `tune:bot9` moved by ≤ 8 points (Normal handicap Noob
   38/47/51/64 → 42/47/54/65 %, Sensible vs Normal 57 → 58 %), all 9×9 targets and the start table unchanged (spec §12.8).
 
+- **M6c** stronger Challenge bot (branch `claude/m6c-challenge-bot-mcts`, PO-approved spec, QA READY regression-only, 4554 tests):
+  level 3 is now MCTS (`src/bot/level3.ts`: UCT + RAVE, progressive widening, root ladder check via `forcedCapture`, vetoes) with an
+  atari-aware playout policy (`src/bot/policy.ts`); old flat bot kept as `level3Flat.ts` (`legacy: true`, scripts/tests only) until PO
+  sign-off. PO 2026-11-27 weakened after play-test: 200 / 150 playouts (9×9 / 13×13), relaxed seeded pick only when ahead (never over a
+  capture/save), dame-like prior. Sensible wins 3 % (9×9) / 6 % (13×13) even, 29 / 13 % at 5 handicap; Challenge vs Normal 100 / 98 %.
+  13×13 may use 2 s/move. Easy/Normal, hints (level 2), handicap cap 5 and 13×13 unlock unchanged. `scripts/challenge-tuning.ts`;
+  `npm run test:speed`. Spec `docs/specs/M6c-challenge-bot-mcts.md` (§10a PO, §11 dev). PO play-test 2026-12-14: playable.
+  Watchman is broken on the PO's Mac: run Jest with `--no-watchman`.
+
 ## Next
 - M6 done (items 1, 1b, 1c, 2, 3). Next: the PO's first Android build per the checklist; then backlog. Later: nets 枷 and multi-answer tsumego on the
   search judge (revisit the libs > moves-left pruning, spec §9b).
