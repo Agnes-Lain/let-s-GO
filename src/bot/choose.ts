@@ -4,7 +4,6 @@ import { maxPliesFor, opponentJustPassed, passAfterOpponentPass } from './board9
 import { level1 } from './heuristic';
 import { playableMoves } from './level2';
 import { level3Search } from './level3';
-import { level3FlatSearch } from './level3Flat';
 import type { BotChoice, BotLevel, BotOptions, Strategy } from './types';
 
 function passFor(state: GameState): BotChoice {
@@ -45,22 +44,11 @@ export function level2(state: GameState, opts: BotOptions): BotChoice {
   return { move: { type: 'play', color: state.toPlay, point: pick.point }, reason: pick.kind };
 }
 
-/**
- * Level 3 — 挑战 Challenge (M6c §4): the tree search; with `legacy` (tuning scripts and tests
- * only) the flat Monte-Carlo of M6 / M6b-2.
- */
+/** Level 3 — 挑战 Challenge (M6c §4): the tree search. */
 export function level3(state: GameState, opts: BotOptions): BotChoice {
   const seed = Math.floor(opts.rng() * 0x100000000);
   const passed = passCheck(state, opts, playableMoves(state).length > 0);
   if (passed) return passed;
-  if (opts.legacy) {
-    const { best } = level3FlatSearch(state, seed, {
-      perCandidate: opts.playoutsPerCandidate,
-      temperature: opts.temperature,
-    });
-    if (!best) return passFor(state);
-    return { move: { type: 'play', color: state.toPlay, point: best.point }, reason: best.kind };
-  }
   const search = level3Search(state, seed, opts.search);
   opts.onSearch?.(search);
   const { best } = search;

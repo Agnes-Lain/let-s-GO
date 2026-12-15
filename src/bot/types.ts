@@ -32,20 +32,9 @@ export interface BotOptions {
    * no capture or save exists. Default 0.
    */
   slip?: number;
-  /**
-   * Level 3 only, tuning scripts and tests (M6c AC 19): play the legacy flat Monte-Carlo
-   * Challenge (`level3Flat.ts`) instead of the tree search. Default false.
-   */
-  legacy?: boolean;
-  /**
-   * Legacy level 3 only (M6b-2 AC 10): playouts per candidate and softmax temperature. Default:
-   * the board size's constants (`mcBudget`, `mcTemperature`).
-   */
-  playoutsPerCandidate?: number;
-  temperature?: number;
-  /** Level 3 tree search only, for the tuning scripts (M6c AC 19): budget and constants. */
+  /** Level 3 only, for the tuning scripts (M6c AC 19): budget and constants. */
   search?: SearchTuning;
-  /** Level 3 tree search only: receives the search of the move (tuning scripts' statistics). */
+  /** Level 3 only: receives the search of the move (tuning scripts' statistics). */
   onSearch?: (search: Level3Search) => void;
 }
 

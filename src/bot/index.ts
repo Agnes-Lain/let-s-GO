@@ -60,26 +60,6 @@ export {
   type RootChild,
   type SearchTuning,
 } from './level3';
-export {
-  MC_CANDIDATES,
-  MC_MAX_PLIES,
-  MC_MAX_PLIES_13,
-  MC_PLAYOUTS,
-  MC_PLAYOUTS_13,
-  MC_PLAYOUTS_PER_CANDIDATE,
-  MC_PLAYOUTS_PER_CANDIDATE_13,
-  MC_PRIOR_WEIGHT,
-  MC_TEMPERATURE,
-  MC_TEMPERATURE_13,
-  level3FlatSearch,
-  mcBudget,
-  mcTemperature,
-  softmaxPick,
-  type CandidateValue,
-  type FlatSearch,
-  type McBudget,
-  type McTuning,
-} from './level3Flat';
 export { createRng, deriveSeed, type Rng } from './rng';
 export { winRate } from './playout';
 export { exposedStones } from './analysis';
