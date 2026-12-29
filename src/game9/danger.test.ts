@@ -135,14 +135,14 @@ describe('atariLine (AC 33)', () => {
   it('own, one stone: key you.one with uppercase points', () => {
     expect(atariLine(dangerOf(A), 'B')).toEqual({
       note: { key: 'game9.atari.you.one', params: { where: 'D4', lib: 'D3' } },
-      more: 0,
+      more: null,
     });
   });
 
   it('White, one stone: key bot.one', () => {
     expect(atariLine(dangerOf(B), 'B')).toEqual({
       note: { key: 'game9.atari.bot.one', params: { where: 'G7', lib: 'G6' } },
-      more: 0,
+      more: null,
     });
   });
 
@@ -155,7 +155,7 @@ describe('atariLine (AC 33)', () => {
     ];
     expect(atariLine(groups, 'B')).toEqual({
       note: { key: 'game9.atari.you.many', params: { where: 'A5, B5', lib: 'A4' } },
-      more: 2,
+      more: { key: 'game9.atari.more.bot', params: { bot: 2 } },
     });
     const big = [{ color: 'W' as const, stones: stones(4), liberty: { x: 4, y: 3 } }];
     expect(atariLine(big, 'B')?.note).toEqual({

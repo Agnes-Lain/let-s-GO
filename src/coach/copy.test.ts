@@ -1,5 +1,5 @@
 // Spec docs/specs/M6-game-coaching.md AC 11, 36: every coach.* key in the three languages, the
-// Chinese terms with pinyin, and the note lines short enough for a 360 px screen.
+// terms with pinyin in en / fr only (M6b-13x13-coaching F6), and the note lines short enough for a 360 px screen.
 import en from '@/i18n/en.json';
 import fr from '@/i18n/fr.json';
 import zhCN from '@/i18n/zh-CN.json';
@@ -32,12 +32,12 @@ describe('coach copy (AC 11, 36)', () => {
     }
   });
 
-  // PO 2026-10-23: Chinese + pinyin only for Weiqi terms (气 qì); everyday labels (Hint, Review) stay plain.
+  // PO 2026-10-23: Chinese + pinyin only for Weiqi terms (气 qì) in en / fr; everyday labels (Hint, Review) stay plain.
   it.each(Object.keys(files))(
-    '%s: 气 qì keeps its pinyin; Hint and Review are plain words',
+    '%s: 气 qì keeps its pinyin in en / fr; Hint and Review are plain words',
     (language) => {
       const file = files[language];
-      expect(file['coach.you.selfAtari_one']).toContain('气 qì');
+      if (language !== 'zh-CN') expect(file['coach.you.selfAtari_one']).toContain('气 qì');
       for (const key of ['coach.hint.button', 'coach.hint.buttonFree', 'coach.review.button']) {
         const text = file[key].replace(/\{\{\w+\}\}/g, '');
         if (language === 'zh-CN')
@@ -46,6 +46,13 @@ describe('coach copy (AC 11, 36)', () => {
       }
     },
   );
+
+  it('M6b-13x13-coaching AC 15: no pinyin in the zh-CN coach.* and game9.* texts', () => {
+    const toned = Object.entries(files['zh-CN']).filter(
+      ([key, text]) => /^(coach|game9)\./.test(key) && /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(text),
+    );
+    expect(toned).toEqual([]);
+  });
 
   it('never says "mistake" / "blunder" / "erreur" / "错"', () => {
     for (const file of Object.values(files)) {

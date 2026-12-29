@@ -57,10 +57,22 @@ function label(p: Point, size: BoardSize): string {
   return toVertex(p, size).toUpperCase();
 }
 
-/** The feedback line of the first group and how many more groups are in atari (AC 33). */
+/**
+ * The feedback line of the first group (AC 33), and a second sentence that counts the other groups
+ * in atari by owner (M6b-13x13-coaching F3); null when there are none.
+ */
 export interface AtariLine {
   note: Note;
-  more: number;
+  more: Note | null;
+}
+
+function moreNote(others: readonly DangerGroup[], learner: Color): Note | null {
+  const you = others.filter((g) => g.color === learner).length;
+  const bot = others.length - you;
+  if (you > 0 && bot > 0) return { key: 'game9.atari.more.both', params: { you, bot } };
+  if (you > 0) return { key: 'game9.atari.more.you', params: { you } };
+  if (bot > 0) return { key: 'game9.atari.more.bot', params: { bot } };
+  return null;
 }
 
 /** `size` names the points with that board's labels ("K10" on 13×13, M6b AC 34). */
@@ -70,7 +82,7 @@ export function atariLine(
   size: BoardSize = 9,
 ): AtariLine | null {
   if (groups.length === 0) return null;
-  const [first] = groups;
+  const [first, ...others] = groups;
   const own = first.color === learner;
   const one = first.stones.length === 1;
   const { key } = own
@@ -87,7 +99,7 @@ export function atariLine(
       key,
       params: { where: listed.join(', '), lib: label(first.liberty, size) },
     },
-    more: groups.length - 1,
+    more: moreNote(others, learner),
   };
 }
 

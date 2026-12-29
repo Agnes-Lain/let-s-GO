@@ -81,6 +81,8 @@ describe('hintFor (AC 17, 21, 22)', () => {
     const hint = hintFor(state);
     expect(hint).toEqual({ point: null, category: 'pass' });
     expect(hintNote(hint)).toEqual({ key: 'coach.hint.pass' });
+    // M6b-13x13-coaching AC 13: with an own group in atari the line says so instead.
+    expect(hintNote(hint, true)).toEqual({ key: 'coach.hint.passAtari' });
   });
 });
 

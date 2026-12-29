@@ -95,7 +95,8 @@ describe('Hint 提示 (AC 17–20)', () => {
     expect(label('game9-hint')).toBe('Hint');
     expect(diamonds()).toHaveLength(1);
     expect(diamonds()[0].props.testID).toMatch(/-hint$/);
-    expect(label('practice-feedback')).toBe(texts['coach.hint.territory']);
+    const reason = texts['coach.hint.territory'].replace(/[.()]/g, '\\$&');
+    expect(label('practice-feedback')).toMatch(new RegExp(`^Try [A-HJ]\\d\\. ${reason}$`));
     // AC 18: a second tap changes nothing.
     await press('game9-hint');
     expect(label('game9-hint')).toBe('Hint');
@@ -113,7 +114,7 @@ describe('Hint 提示 (AC 17–20)', () => {
       await advance(BOT_DELAY_MS + 50);
     }
     await press('game9-hint');
-    expect(label('practice-feedback')).toBe('This puts 1 white stone in atari.');
+    expect(label('practice-feedback')).toBe('Try F4. This puts 1 white stone in atari.');
     await tapBoard('f4');
     expect(label('practice-feedback')).toMatch(/^You put 1 stone at [A-J]\d in atari\.$/);
     expect(label('practice-feedback')).not.toMatch(/coach\./);
