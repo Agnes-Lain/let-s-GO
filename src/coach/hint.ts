@@ -63,8 +63,12 @@ export function hintFor(state: GameState): Hint {
   return { point: best.point, ...hintCategory(state, best.point, best.kind) };
 }
 
-/** The reason line of a hint (one sentence, no coordinates). */
-export function hintNote(hint: Hint): CoachNote {
+/**
+ * The reason line of a hint (one sentence, no coordinates; the screen puts the point before it).
+ * `ownAtari`: a group of the mover is in atari, so a pass hint must not say "nothing urgent"
+ * (M6b-13x13-coaching F4).
+ */
+export function hintNote(hint: Hint, ownAtari = false): CoachNote {
   const params = { count: hint.count ?? 0 };
   switch (hint.category) {
     case 'capture':
@@ -78,6 +82,6 @@ export function hintNote(hint: Hint): CoachNote {
     case 'territory':
       return { key: 'coach.hint.territory' };
     case 'pass':
-      return { key: 'coach.hint.pass' };
+      return ownAtari ? { key: 'coach.hint.passAtari' } : { key: 'coach.hint.pass' };
   }
 }

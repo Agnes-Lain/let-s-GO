@@ -138,6 +138,12 @@ Read this + `CLAUDE.md`, then continue. Keep it short; update it at the end of e
   13×13 may use 2 s/move. Easy/Normal, hints (level 2), handicap cap 5 and 13×13 unlock unchanged. `scripts/challenge-tuning.ts`;
   `npm run test:speed`. Spec `docs/specs/M6c-challenge-bot-mcts.md` (§10a PO, §11 dev). PO play-test 2026-12-14: playable.
   Watchman is broken on the PO's Mac: run Jest with `--no-watchman`.
+- **M6b item 3** coaching on 13×13 (branch `claude/m6b-3-coaching-13x13-b7b311`, PO-approved spec, QA READY, 4610 tests):
+  audit found notes, hints and rings already correct on 13×13; five small fixes on **both** boards (PO): amber outline diamond on
+  the hint + "Try K9. …" (`coach.hint.at`), note card 96 → up to 128 px from free height (`noteCardHeight`), atari suffix by owner
+  (`game9.atari.more.you/bot/both`), `coach.hint.passAtari`, no pinyin in zh-CN `selfAtari`. Spec
+  `docs/specs/M6b-13x13-coaching.md` (§11 PO, §12 dev). Screenshots `docs/screenshots/M6b/30-*`–`33-*`. **M6b is complete.**
+  Not verified: VoiceOver / TalkBack and text wrapping on a real phone.
 
 ## Next
 - M6 done (items 1, 1b, 1c, 2, 3). Next: the PO's first Android build per the checklist; then backlog. Later: nets 枷 and multi-answer tsumego on the
@@ -176,6 +182,8 @@ Read this + `CLAUDE.md`, then continue. Keep it short; update it at the end of e
     with `CHROMIUM_PATH` (local Chrome) and `PLAYWRIGHT_PATH` (a `playwright-core` install).
 
 ## Known follow-ups (minor, not scheduled)
+- Game board a11y: a last liberty shared by two groups in atari is read "marked point, marked point" (one diamond per group;
+  older than M6b-3).
 - M6 EAS: store screenshots are plain (empty 9×9 board, lesson without stone preview); retake before a public listing.
   Web bundle includes react-native-mmkv's (unused) web code. Apple/TestFlight when the PO decides.
 - M4: `u05-atari` "atari-group" also accepts a1, which puts Black's own a1 stone in atari (c2 is

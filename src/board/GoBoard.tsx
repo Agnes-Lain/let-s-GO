@@ -66,7 +66,8 @@ export type Marker =
   /**
    * A small filled diamond (M6-game-coaching §5.2–5.3): the 提示 hint move (`hint`, bamboo green)
    * or the key point of a review moment (`moment`, amber). Never a ring. `danger` (rouge) / `chance`
-   * (tea green): the last liberty of a group in atari (M6-beginner-friendly AC 30).
+   * (tea green): the last liberty of a group in atari (M6-beginner-friendly AC 30). `hint` also gets
+   * an amber outline diamond, so it stands out over a danger diamond (M6b-13x13-coaching F1).
    */
   | { kind: 'diamond'; point: Point; tone: 'hint' | 'moment' | 'danger' | 'chance' };
 
@@ -147,6 +148,9 @@ const TAG_MIN_WIDTH = 28;
 const NO_HIGHLIGHTS: readonly Highlight[] = [];
 const NO_MARKERS: readonly Marker[] = [];
 const NO_STONES: readonly (Color | null)[] = [];
+/** Half-diagonals (fraction of a cell) of the filled diamond and of the hint's outline. */
+const DIAMOND_HALF = 0.24;
+const HINT_OUTLINE_HALF = 0.4;
 const SQRT3_HALF = Math.sqrt(3) / 2;
 const DIAMOND_FILL = {
   hint: color.success,
@@ -1191,7 +1195,9 @@ function PointsLayer({
         parts.push(
           m.kind === 'label'
             ? t('board.a11y.marker.label', { text: m.text })
-            : t(`board.a11y.marker.${m.kind}`),
+            : m.kind === 'diamond' && m.tone === 'hint'
+              ? t('board.a11y.highlight.hint')
+              : t(`board.a11y.marker.${m.kind}`),
         );
       }
       for (const h of highlights) {
@@ -1235,6 +1241,11 @@ function PointsLayer({
   );
 }
 
+/** The corners of a diamond around `c`, `d` px from the centre to each corner. */
+function diamondPoints(c: { x: number; y: number }, d: number): string {
+  return `${c.x},${c.y - d} ${c.x + d},${c.y} ${c.x},${c.y + d} ${c.x - d},${c.y}`;
+}
+
 function MarkerShape({ marker, g, on }: { marker: Marker; g: BoardGeometry; on: Color | null }) {
   const { cell } = g;
   const c = pointToLocation(g, marker.point);
@@ -1276,21 +1287,27 @@ function MarkerShape({ marker, g, on }: { marker: Marker; g: BoardGeometry; on: 
       );
     }
     case 'diamond': {
-      const d = 0.24 * cell;
-      const points = [
-        `${c.x},${c.y - d}`,
-        `${c.x + d},${c.y}`,
-        `${c.x},${c.y + d}`,
-        `${c.x - d},${c.y}`,
-      ].join(' ');
-      return (
+      const filled = (
         <Polygon
           testID={`${id}-${marker.tone}`}
-          points={points}
+          points={diamondPoints(c, DIAMOND_HALF * cell)}
           fill={DIAMOND_FILL[marker.tone]}
           stroke={on === 'B' ? stone.white : 'none'}
           strokeWidth={on === 'B' ? 1 : 0}
         />
+      );
+      if (marker.tone !== 'hint') return filled;
+      return (
+        <G>
+          {filled}
+          <Polygon
+            testID={`board-hint-outline-${v}`}
+            points={diamondPoints(c, HINT_OUTLINE_HALF * cell)}
+            fill="none"
+            stroke={color.hint}
+            strokeWidth={MARKER_WIDTH}
+          />
+        </G>
       );
     }
     case 'label': {

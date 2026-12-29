@@ -5,10 +5,17 @@
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GoBoard, type CaptureEvent, type Highlight, type Marker } from '@/board';
+import { GoBoard, vertexLabel, type CaptureEvent, type Highlight, type Marker } from '@/board';
 import { useReduceMotion } from '@/board/useReduceMotion';
 import type { BotLevel } from '@/bot';
 import { REVIEW_MIN_MOVES } from '@/coach';
@@ -40,6 +47,7 @@ import {
   winnerNote,
   type GameEvent,
   type GameSession,
+  type HintView,
   type Note,
 } from '../session';
 import { countStones } from '../countView';
@@ -53,8 +61,15 @@ import { Sheet } from '@/theme/Sheet';
  * §5.1), bottom padding 16.
  */
 export const GAME9_FIXED_HEIGHT = 52 + 56 + 8 + 108 + 48 + 8 + 48 + 16;
-/** The note card holds two note lines (M6-game-coaching §5.1). */
+/** The note card: 96 px, plus up to 32 px of free height (M6b-13x13-coaching F2). */
 const NOTE_CARD_HEIGHT = 96;
+const NOTE_CARD_MAX_EXTRA = 32;
+
+/** Depends only on the window (`height` without the insets), so the card never jumps between turns. */
+export function noteCardHeight(height: number, boardWidth: number): number {
+  const free = height - boardWidth - GAME9_FIXED_HEIGHT;
+  return NOTE_CARD_HEIGHT + Math.max(0, Math.min(free, NOTE_CARD_MAX_EXTRA));
+}
 /** "Thinking…" shows only when the bot's turn lasts longer than this (M6b AC 30: no flicker). */
 export const THINKING_NOTICE_MS = 500;
 
@@ -192,6 +207,17 @@ export function GameScreen({
     }
   });
 
+  // iOS has no live region: the hint is announced once, when it appears (M6b-13x13-coaching AC 22).
+  const announcedHint = useRef(s.coach.hint);
+  useEffect(() => {
+    const { hint } = s.coach;
+    if (announcedHint.current === hint) return;
+    announcedHint.current = hint;
+    if (hint && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(hintText(hint, size, say));
+    }
+  });
+
   // ✕ and system back mid-game open the leave sheet; nothing is saved (AC 24). In the review,
   // back closes the review (M6-game-coaching AC 34).
   const [exiting, setExiting] = useState(false);
@@ -209,12 +235,10 @@ export function GameScreen({
     if (exiting) onLeave();
   }, [exiting, onLeave]);
 
+  const height = window.height - insets.top - insets.bottom;
   const boardWidth = Math.max(
     0,
-    Math.min(
-      boardWidthFor(window.width),
-      window.height - insets.top - insets.bottom - GAME9_FIXED_HEIGHT,
-    ),
+    Math.min(boardWidthFor(window.width), height - GAME9_FIXED_HEIGHT),
   );
 
   const levelName = t(`game9.level.${level}.short`);
@@ -328,6 +352,7 @@ export function GameScreen({
         s={s}
         say={say}
         n={n}
+        noteHeight={noteCardHeight(height, boardWidth)}
         send={send}
         onPass={onPass}
         onTakeBack={onTakeBack}
@@ -593,6 +618,13 @@ function GameBoard({
   );
 }
 
+/** "Try K9. This captures 1 stone."; a pass hint has no point, so only its sentence. */
+function hintText(hint: HintView, size: GameSize, say: (note: Note) => string): string {
+  const reason = say(hint.note);
+  if (!hint.point) return reason;
+  return say({ key: 'coach.hint.at', params: { point: vertexLabel(hint.point, size), reason } });
+}
+
 /**
  * The one shared card under the board while playing (M6-beginner-friendly §8): an illegal-move
  * reason, else the atari line, else the hint, else the coaching notes, else the other notes. With
@@ -601,14 +633,15 @@ function GameBoard({
 function playingLines(
   s: GameSession,
   say: (note: Note) => string,
-  more: (n: number) => string,
+  /** Between two sentences of one line: none in Chinese. */
+  gap: string,
 ): FeedbackText[] {
   if (s.note && s.note.key.startsWith('game.fb.illegal.')) {
     return [{ text: say(s.note), tone: toneOf(s.note) }];
   }
   const line = atariLine(visibleDanger(s), s.learner, s.size);
   const rest: FeedbackText[] = s.coach.hint
-    ? [{ text: say(s.coach.hint.note), tone: 'success' }]
+    ? [{ text: hintText(s.coach.hint, s.size, say), tone: 'success' }]
     : s.coach.notes.length > 0
       ? s.coach.notes.map((note) => ({ text: say(note), tone: 'hint' }))
       : s.note
@@ -616,7 +649,7 @@ function playingLines(
         : [];
   if (!line) return rest;
   const own = line.note.key.startsWith('game9.atari.you.');
-  const text = line.more > 0 ? `${say(line.note)}${more(line.more)}` : say(line.note);
+  const text = line.more ? `${say(line.note)}${gap}${say(line.more)}` : say(line.note);
   return [{ text, tone: own ? 'error' : 'success' }, ...rest.slice(-1)];
 }
 
@@ -624,6 +657,7 @@ function Bottom({
   s,
   say,
   n,
+  noteHeight,
   send,
   onPass,
   onTakeBack,
@@ -641,6 +675,8 @@ function Bottom({
   s: GameSession;
   say: (note: Note) => string;
   n: (value: number) => string;
+  /** Height of the note card while playing. */
+  noteHeight: number;
   send: (event: GameEvent) => void;
   onPass: () => void;
   onTakeBack: () => void;
@@ -657,9 +693,7 @@ function Bottom({
 }) {
   const { t, i18n } = useTranslation();
   const feedback: FeedbackText[] = s.note ? [{ text: say(s.note), tone: toneOf(s.note) }] : [];
-  // "+2 more in atari." joins the line (no space in Chinese).
-  const more = (count: number) =>
-    `${i18n.language.startsWith('zh') ? '' : ' '}${t('game9.atari.more', { n: count })}`;
+  const gap = i18n.language.startsWith('zh') ? '' : ' ';
 
   if (s.phase === 'playing') {
     const locked = s.thinking;
@@ -667,7 +701,7 @@ function Bottom({
     const left = s.takebacksLeft;
     return (
       <>
-        <FeedbackCard lines={playingLines(s, say, more)} height={NOTE_CARD_HEIGHT} />
+        <FeedbackCard lines={playingLines(s, say, gap)} height={noteHeight} />
         <View style={styles.spacer} />
         {/* Hint ("before I move") left, Take back 悔棋 ("after I moved") right (§5.2). With
             "Confirm each move" the Play button takes the Hint slot (M6b §5.2). */}

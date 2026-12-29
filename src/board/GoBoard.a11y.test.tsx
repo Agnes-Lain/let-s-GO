@@ -88,6 +88,25 @@ describe('one element per point with a screen reader (AC43)', () => {
     expect(label('board-point-a1')).toBe('A1, empty, triangle mark, hint');
   });
 
+  it('a hint diamond says "hint"; the other diamonds stay "marked point"', async () => {
+    mockScreenReader(true);
+    const point = { x: 0, y: 0 };
+    await renderBoard(
+      <GoBoard
+        size={9}
+        stones={stones}
+        width={328}
+        markers={[
+          { kind: 'diamond', point, tone: 'danger' },
+          { kind: 'diamond', point, tone: 'hint' },
+          { kind: 'diamond', point: { x: 1, y: 2 }, tone: 'moment' },
+        ]}
+      />,
+    );
+    expect(label('board-point-a1')).toBe('A1, empty, marked point, hint');
+    expect(label('board-point-b3')).toBe('B3, empty, marked point');
+  });
+
   it('uses the Chinese separator in zh-CN', async () => {
     mockScreenReader(true);
     await act(() => setLanguageChoice('zh-CN'));

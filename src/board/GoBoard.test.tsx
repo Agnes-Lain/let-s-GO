@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, View } from 'react-native';
 
 import { GoBoard } from './GoBoard';
-import { boardGeometry, stonesFromSetup } from './geometry';
+import { boardGeometry, pointToLocation, stonesFromSetup } from './geometry';
 
 const empty9 = stonesFromSetup(9, {});
 
@@ -196,6 +196,46 @@ describe('markers & highlights (AC16-AC20)', () => {
       .queryAllByTestId(/^board-(highlight-error|stone)-/)
       .map((e) => e.props.testID);
     expect(all.indexOf('board-highlight-error-e5')).toBeGreaterThan(all.indexOf('board-stone-e5'));
+  });
+
+  it('only the hint diamond has an outline: amber, 2 px, 0.40 of a cell (M6b-13x13-coaching AC 1)', async () => {
+    const at3 = { x: 2, y: 2 };
+    await render(
+      <GoBoard
+        size={13}
+        stones={stonesFromSetup(13, {})}
+        width={328}
+        markers={(['danger', 'chance', 'moment', 'hint'] as const).map((tone, x) => ({
+          kind: 'diamond' as const,
+          point: tone === 'hint' ? at3 : { x, y: 5 },
+          tone,
+        }))}
+      />,
+    );
+    const outlines = screen.queryAllByTestId(/^board-hint-outline-/);
+    expect(outlines).toHaveLength(1);
+    const g = boardGeometry(13, 328, true);
+    const c = pointToLocation(g, at3);
+    const corner = (id: string) => {
+      const props = screen.getByTestId(id).props;
+      return Number(/[\d.]+[ ,]([\d.]+)/.exec(String(props.d))?.[1]);
+    };
+    expect(c.y - corner('board-hint-outline-c3')).toBeCloseTo(0.4 * g.cell, 3);
+    expect(c.y - corner('board-marker-diamond-c3-hint')).toBeCloseTo(0.24 * g.cell, 3);
+    expect(outlines[0].props).toMatchObject({ strokeWidth: 2 });
+  });
+
+  it('a lesson-style "hint" highlight and the other markers get no outline (M6b-13x13-coaching AC 17)', async () => {
+    await render(
+      <GoBoard
+        size={9}
+        stones={empty9}
+        width={328}
+        highlights={[{ kind: 'hint', points: [at('d3')] }]}
+        markers={[{ kind: 'dead', point: at('c3') }]}
+      />,
+    );
+    expect(screen.queryAllByTestId(/^board-hint-outline-/)).toHaveLength(0);
   });
 
   describe('hint pulse (AC20)', () => {

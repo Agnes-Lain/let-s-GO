@@ -71,7 +71,10 @@ export interface CountView {
   hypothetical: boolean;
 }
 
-/** The 提示 hint on the board (M6-game-coaching AC 17): a marker (none: nothing urgent) and a reason. */
+/**
+ * The 提示 hint on the board (M6-game-coaching AC 17): a marker (none: nothing urgent) and a reason.
+ * The screen joins them ("Try K9. …"), so both stay translatable.
+ */
 export interface HintView {
   point: Point | null;
   note: Note;
@@ -512,11 +515,12 @@ export function gameReducer(s: GameSession, event: GameEvent): GameSession {
       const hint = hintFor(s.game);
       // "Nothing urgent" costs no hint (AC 22).
       const used = hint.point ? 1 : 0;
+      const ownAtari = dangerOf(s.game, s.learner).some((g) => g.color === s.learner);
       return {
         ...s,
         coach: {
           notes: [],
-          hint: { point: hint.point, note: hintNote(hint) },
+          hint: { point: hint.point, note: hintNote(hint, ownAtari) },
           hintsLeft: s.coach.hintsLeft === null ? null : s.coach.hintsLeft - used,
           hintsUsed: s.coach.hintsUsed + used,
         },
